@@ -42,12 +42,6 @@ curl -fsSL https://raw.githubusercontent.com/ehs22n/screenwash/main/install.sh |
 irm https://raw.githubusercontent.com/ehs22n/screenwash/main/install.ps1 | iex
 ```
 
-### Windows (WinGet — once published to `microsoft/winget-pkgs`)
-
-```powershell
-winget install ehs22n.screenwash
-```
-
 ### From source (Cargo)
 
 ```sh

@@ -1,6 +1,6 @@
 [package]
 name = "screenwash"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Cross-platform fullscreen color, party-light, and ambient screen CLI"
 license = "MIT"
