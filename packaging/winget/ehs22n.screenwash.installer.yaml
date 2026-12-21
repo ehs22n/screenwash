@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+
+PackageIdentifier: ehs22n.screenwash
+PackageVersion: 0.1.0
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+  - RelativeFilePath: screenwash.exe
+    PortableCommandAlias: screenwash
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/ehs22n/screenwash/releases/download/v0.1.0/screenwash-v0.1.0-x86_64-pc-windows-msvc.zip
+    InstallerSha256: REPLACE_WITH_X64_SHA256_FROM_CHECKSUMS_TXT
+  - Architecture: arm64
+    InstallerUrl: https://github.com/ehs22n/screenwash/releases/download/v0.1.0/screenwash-v0.1.0-aarch64-pc-windows-msvc.zip
+    InstallerSha256: REPLACE_WITH_ARM64_SHA256_FROM_CHECKSUMS_TXT
+ManifestType: installer
+ManifestVersion: 1.6.0

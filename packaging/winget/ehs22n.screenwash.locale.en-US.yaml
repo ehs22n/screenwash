@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+
+PackageIdentifier: ehs22n.screenwash
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: ehs22n
+PublisherUrl: https://github.com/ehs22n
+PublisherSupportUrl: https://github.com/ehs22n/screenwash/issues
+PackageName: screenwash
+PackageUrl: https://github.com/ehs22n/screenwash
+License: MIT
+ShortDescription: Cross-platform fullscreen color, party-light, and ambient screen CLI.
+Description: >-
+  Opens a fullscreen borderless colored window directly from your terminal.
+  Supports party, rainbow, black-white, strobe, random, solid color, and
+  built-in ambient presets with configurable intervals and brightness.
+Moniker: screenwash
+Tags:
+  - cli
+  - color
+  - fullscreen
+  - party
+  - ambient
+  - strobe
+  - rust
+  - screen
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

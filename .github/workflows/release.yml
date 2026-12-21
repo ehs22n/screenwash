@@ -1,0 +1,165 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+            ext: .exe
+          - os: windows-latest
+            target: aarch64-pc-windows-msvc
+            archive: zip
+            ext: .exe
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+            ext: ""
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            archive: tar.gz
+            ext: ""
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            archive: tar.gz
+            ext: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux windowing dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libx11-dev libxcb1-dev libxkbcommon-dev libwayland-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Read package metadata
+        id: meta
+        shell: bash
+        run: |
+          BIN_NAME=$(awk -F'"' '/^name *=/{print $2; exit}' Cargo.toml)
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "bin_name=${BIN_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "asset_base=${BIN_NAME}-${TAG}-${{ matrix.target }}" >> "$GITHUB_OUTPUT"
+
+      - name: Build release binary
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Package archive (Unix)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          STAGE="dist/${{ steps.meta.outputs.asset_base }}"
+          mkdir -p "$STAGE"
+          cp "target/${{ matrix.target }}/release/${{ steps.meta.outputs.bin_name }}${{ matrix.ext }}" "$STAGE/"
+          cp README.md DOCS.md "$STAGE/"
+          tar -C dist -czf "${{ steps.meta.outputs.asset_base }}.tar.gz" "${{ steps.meta.outputs.asset_base }}"
+          (sha256sum "${{ steps.meta.outputs.asset_base }}.tar.gz" 2>/dev/null || shasum -a 256 "${{ steps.meta.outputs.asset_base }}.tar.gz") \
+            | awk '{print $1 "  " $2}' > "${{ steps.meta.outputs.asset_base }}.tar.gz.sha256"
+
+      - name: Package archive (Windows)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $stage = "dist/${{ steps.meta.outputs.asset_base }}"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/${{ steps.meta.outputs.bin_name }}${{ matrix.ext }}" $stage
+          Copy-Item README.md, DOCS.md $stage
+          $zipPath = "${{ steps.meta.outputs.asset_base }}.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zipPath -Force
+          $hash = (Get-FileHash -Algorithm SHA256 $zipPath).Hash.ToLower()
+          "$hash  $zipPath" | Out-File -Encoding ascii -NoNewline "$zipPath.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: |
+            ${{ steps.meta.outputs.asset_base }}.${{ matrix.archive }}
+            ${{ steps.meta.outputs.asset_base }}.${{ matrix.archive }}.sha256
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      bin_name: ${{ steps.meta.outputs.bin_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Prepare checksums and metadata
+        id: meta
+        run: |
+          BIN_NAME=$(awk -F'"' '/^name *=/{print $2; exit}' Cargo.toml)
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          echo "bin_name=${BIN_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+          cd artifacts
+          cat *.sha256 | tr -d '\r' | sed 's/$/\n/' | awk 'NF' | sort -k2 > checksums.txt
+          rm -f *.sha256
+
+      - name: Publish release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            artifacts/*.zip
+            artifacts/*.tar.gz
+            artifacts/checksums.txt
+
+  winget:
+    name: Update WinGet Package (optional)
+    needs: publish
+    runs-on: windows-latest
+    # Enable by adding repository variable WINGET_PACKAGE_ID (e.g. ehs22n.screenwash)
+    # and secret WINGET_TOKEN after the initial PR is merged in microsoft/winget-pkgs.
+    if: ${{ vars.WINGET_PACKAGE_ID != '' }}
+    steps:
+      - name: Submit WinGet PR
+        uses: vedantmgoyal9/winget-releaser@main
+        with:
+          identifier: ${{ vars.WINGET_PACKAGE_ID }}
+          version: ${{ needs.publish.outputs.version }}
+          installers-regex: '\.zip$'
+          token: ${{ secrets.WINGET_TOKEN }}
