@@ -175,11 +175,7 @@ fn build_config(cli: &Cli) -> Result<AppConfig, String> {
         return Err("--brightness must be between 0.05 and 1.0".to_string());
     }
 
-    let parsed_interval = cli
-        .interval
-        .as_deref()
-        .map(parse_duration_ms)
-        .transpose()?;
+    let parsed_interval = cli.interval.as_deref().map(parse_duration_ms).transpose()?;
 
     let selected_theme = match cli.selected_theme_name() {
         Some(name) => Some(find_theme(name).ok_or_else(|| {

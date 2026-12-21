@@ -100,7 +100,9 @@ impl ColorWindowApp {
                 window.set_cursor_visible(true);
                 self.is_fullscreen = false;
             } else {
-                let monitor = window.current_monitor().or_else(|| window.primary_monitor());
+                let monitor = window
+                    .current_monitor()
+                    .or_else(|| window.primary_monitor());
                 window.set_fullscreen(Some(Fullscreen::Borderless(monitor)));
                 window.set_cursor_visible(false);
                 self.is_fullscreen = true;

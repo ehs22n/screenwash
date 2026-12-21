@@ -420,9 +420,7 @@ pub fn parse_palette(list: &str) -> Result<Vec<Rgb>, String> {
 fn parse_rgb_triplet(original: &str, normalized: &str) -> Result<Rgb, String> {
     let parts: Vec<&str> = normalized.split(',').map(str::trim).collect();
     if parts.len() != 3 {
-        return Err(format!(
-            "invalid RGB color '{original}': expected r,g,b"
-        ));
+        return Err(format!("invalid RGB color '{original}': expected r,g,b"));
     }
 
     let parse_channel = |idx: usize, name: &str| -> Result<u8, String> {

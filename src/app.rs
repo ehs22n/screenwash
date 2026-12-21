@@ -351,7 +351,8 @@ impl AppState {
 
     fn scale_interval(&mut self, factor: f64) {
         let ms = (self.interval.as_millis() as f64 * factor).round() as u64;
-        self.interval = Duration::from_millis(ms.clamp(MIN_INTERACTIVE_INTERVAL_MS, MAX_INTERVAL_MS));
+        self.interval =
+            Duration::from_millis(ms.clamp(MIN_INTERACTIVE_INTERVAL_MS, MAX_INTERVAL_MS));
     }
 
     fn step_progress(&self, now: Instant) -> f32 {
